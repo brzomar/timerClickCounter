@@ -1,2 +1,7 @@
 42373.jpg
 .claude/
+android/.gradle/
+android/**/build/
+*.p12
+*.jks
+KEYSTORE_BASE64.txt
