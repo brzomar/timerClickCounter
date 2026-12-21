@@ -54,6 +54,9 @@ function setCount(value, dir = 0) {
     strip.style.setProperty('--pos', target);
     strip.pos = target;
   });
+  const lead = 5 - String(count).length;
+  strips.forEach((s, i) => s.parentElement.classList.toggle('lead', i < lead));
+  $('minus').disabled = $('reset').disabled = count === 0;
   $('drums').setAttribute('aria-label', count);
 }
 strips.forEach((s) => jump(s, 0));
@@ -91,7 +94,7 @@ const saveSettings = () => save('settings', settings);
 
 const FIELDS = {
   chrono: [
-    { key: 'cap', name: 'Time cap', min: 0, max: 5999, step: 60, typed: true, hint: (v) => (v ? '' : 'Aucun') },
+    { key: 'cap', name: 'Time cap', min: 0, max: 5999, step: 60, typed: true },
   ],
   minuteur: [
     { key: 'duration', name: 'Durée', min: 5, max: 5999, step: 30, typed: true },
@@ -104,10 +107,11 @@ const FIELDS = {
 };
 
 // Un appui = un pas ; appui maintenu = défilement.
-function stepButton(label, text, action) {
+const ICON = { '-1': 'M5 12h14', 1: 'M5 12h14M12 5v14' };
+function stepButton(label, dir, action) {
   const b = document.createElement('button');
   b.className = 'step';
-  b.textContent = text;
+  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[dir]}"/></svg>`;
   b.setAttribute('aria-label', label);
   let timer;
   const stop = () => clearTimeout(timer);
@@ -151,21 +155,36 @@ function timeInput(name, get, set) {
   return { el: box, render };
 }
 
+// Sous le chrono : absence de time cap, et dernier temps pour qu'un Stop ne le perde pas.
+const hint = document.createElement('p');
+hint.className = 'hint';
+let lastTime = load('lastTime', null);
+function renderHint() {
+  hint.hidden = settings.mode !== 'chrono';
+  hint.replaceChildren();
+  if (!settings.cap) hint.append('Sans time cap');
+  if (lastTime !== null) {
+    const b = document.createElement('b');
+    b.textContent = formatTime(lastTime);
+    if (hint.hasChildNodes()) hint.append(document.createElement('br'));
+    hint.append('Dernier temps : ', b);
+  }
+}
+
 function renderSetup() {
   document.querySelectorAll('[data-mode]').forEach((b) =>
     b.setAttribute('aria-pressed', b.dataset.mode === settings.mode));
   $('prep').checked = settings.prep;
-  $('fields').replaceChildren(...FIELDS[settings.mode].map((f) => {
+  const rows = FIELDS[settings.mode].map((f) => {
     const row = document.createElement('div');
-    row.className = 'field';
+    row.className = f.typed ? 'field hero' : 'field';
     const name = document.createElement('span');
     name.className = 'name';
     name.textContent = f.name;
-    const hint = document.createElement('small');
     const set = (value) => {
       settings[f.key] = Math.min(f.max, Math.max(f.min, value));
-      hint.textContent = f.hint?.(settings[f.key]) ?? '';
       saveSettings();
+      renderHint();
     };
     let value;
     if (f.typed) {
@@ -180,13 +199,13 @@ function renderSetup() {
       set((dir > 0 ? Math.floor(n) + 1 : Math.ceil(n) - 1) * f.step);
       value.render();
     };
-    set(settings[f.key]);
     value.render();
-    name.append(hint);
-    row.append(name, stepButton(`${f.name} : moins`, '−', step(-1)), value.el,
-      stepButton(`${f.name} : plus`, '+', step(1)));
+    row.append(name, stepButton(`${f.name} : moins`, -1, step(-1)), value.el,
+      stepButton(`${f.name} : plus`, 1, step(1)));
     return row;
-  }));
+  });
+  $('fields').replaceChildren(...rows, hint);
+  renderHint();
 }
 document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
   settings.mode = b.dataset.mode;
@@ -256,6 +275,22 @@ let finished = false;
 let ticker = null;
 let last = { index: -1, remaining: null };
 
+// Agrandit l'heure jusqu'à remplir la largeur (ou la hauteur) disponible.
+function fitTime() {
+  if (!run) return;
+  const el = $('time');
+  const text = el.textContent;
+  el.style.fontSize = '100px';
+  el.textContent = last.phase === 'prep' ? '00' : text.replace(/\d/g, '0');
+  const width = el.getBoundingClientRect().width;
+  el.textContent = text;
+  const box = el.parentElement;
+  const byWidth = (box.clientWidth / width) * 98;
+  const byHeight = box.clientHeight - $('sub').offsetHeight;
+  el.style.fontSize = `${Math.floor(Math.min(byWidth, byHeight, 420))}px`;
+}
+new ResizeObserver(fitTime).observe($('time').parentElement);
+
 const setText = (el, text) => { if (el.textContent !== text) el.textContent = text; };
 
 function tick() {
@@ -277,20 +312,22 @@ function tick() {
   } else if (s.remaining !== last.remaining && s.remaining !== null && s.remaining <= 3) {
     beep(700, 130);
   }
+  const refit = s.index !== last.index || (s.seconds >= 6000) !== (last.seconds >= 6000);
   last = s;
 
   const paused = run.pausedAt !== null;
   $('timer').dataset.phase = s.phase;
+  $('timer').toggleAttribute('data-paused', paused);
   const label = s.phase === 'work' && cfg.mode !== 'tabata' ? MODES[cfg.mode] : PHASES[s.phase];
   setText($('phase'), paused ? 'En pause' : label);
   setText($('time'), s.phase === 'prep' ? String(s.seconds) : formatTime(s.seconds));
-  $('time').classList.toggle('long', s.seconds >= 6000);
   let sub = '';
   if (s.phase !== 'prep') {
     if (cfg.mode === 'tabata') sub = `${s.round}/${cfg.rounds}`;
     else if (cfg.mode === 'chrono' && cfg.cap) sub = `Cap ${formatTime(cfg.cap)}`;
   }
   setText($('sub'), sub);
+  if (refit) fitTime();
   setText($('pause'), paused ? 'Reprendre' : 'Pause');
   $('pause').hidden = finished;
   setText($('stop'), finished ? 'Retour' : 'Stop');
@@ -320,8 +357,14 @@ $('pause').addEventListener('click', () => {
 });
 $('stop').addEventListener('click', () => {
   clearInterval(ticker);
+  if (run.cfg.mode === 'chrono' && last.phase !== 'prep') {
+    lastTime = last.seconds;
+    save('lastTime', lastTime);
+  }
   run = null;
   $('timer').dataset.phase = 'idle';
+  $('timer').removeAttribute('data-paused');
+  renderHint();
   showRunning(false);
   syncWakeLock();
 });
