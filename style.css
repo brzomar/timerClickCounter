@@ -56,13 +56,12 @@ main {
 }
 .push-row { display: flex; align-items: center; justify-content: center; gap: 2.5cqw; }
 .push {
-  --s: min(62cqh, 27cqw);
+  --s: min(58cqh, 24cqw);
   flex: none;
   width: var(--s); height: var(--s); border-radius: 50%; position: relative;
   background: radial-gradient(circle, #b8202c 0 34%, #d92c3a 35%, #e23241 58%, #161616 60%);
   box-shadow: 0 1px 0 #777, 0 6px 12px #0006;
 }
-.push.minus { --s: min(48cqh, 20cqw); }
 .push::before, .push.plus::after {
   content: ""; position: absolute; inset: 0; margin: auto;
   width: 28%; height: 5%; background: #fff;
@@ -143,8 +142,7 @@ main {
   /* Trop étroit pour tout aligner : le compteur repasse au-dessus des boutons. */
   .push-row { display: grid; grid-template-columns: auto auto; justify-items: center; gap: 5cqh 8cqw; }
   .drums { --h: min(26cqh, 25cqw); order: -1; grid-column: 1 / -1; }
-  .push { --s: min(46cqh, 44cqw); }
-  .push.minus { --s: min(32cqh, 29cqw); }
+  .push { --s: min(42cqh, 38cqw); }
   .timer { border-radius: 18px 0 0 18px; }
   .setup, .running { gap: 5px; padding-top: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
   .main-btn { min-height: 50px; }
