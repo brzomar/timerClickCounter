@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WOD Timer</title>
+<meta name="description" content="Timer et compteur au clic pour les WOD de CrossFit.">
+<meta name="theme-color" content="#262626">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section class="counter" aria-label="Compteur">
+    <div class="counter-inner">
+      <div class="drums" id="drums" role="status" aria-label="0"></div>
+      <div class="push-row">
+        <button class="push minus" id="minus" aria-label="Moins un"></button>
+        <button class="push plus" id="plus" aria-label="Plus un"></button>
+      </div>
+      <button class="reset" id="reset"><span>Maintenir pour remettre à 0</span></button>
+    </div>
+  </section>
+
+  <section class="timer" id="timer" data-phase="idle" aria-label="Timer">
+    <div class="setup" id="setup">
+      <div class="top">
+        <div class="modes" role="group" aria-label="Mode du timer">
+          <button data-mode="chrono">Chrono</button>
+          <button data-mode="minuteur">Minuteur</button>
+          <button data-mode="tabata">Tabata</button>
+        </div>
+        <button class="mute" data-mute></button>
+      </div>
+      <div class="fields" id="fields"></div>
+      <label class="prep"><span>Démarre dans 10 s</span><input type="checkbox" role="switch" id="prep"></label>
+      <button class="main-btn" id="start">Démarrer</button>
+    </div>
+
+    <div class="running" id="running" hidden>
+      <div class="top">
+        <p class="phase" id="phase" role="status"></p>
+        <button class="mute" data-mute></button>
+      </div>
+      <div class="readout">
+        <div class="time" id="time" role="timer"></div>
+        <div class="sub" id="sub"></div>
+      </div>
+      <div class="actions">
+        <button class="main-btn" id="stop">Stop</button>
+        <button class="main-btn" id="pause">Pause</button>
+      </div>
+    </div>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
