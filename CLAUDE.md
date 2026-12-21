@@ -1,0 +1,40 @@
+# WOD Timer
+
+Appli web de sport (timer + compteur au clic) pour les WOD, utilisée surtout sur téléphone Android.
+L'utilisateur parle français : interface, commits et réponses en français.
+
+- En ligne : https://brzomar.github.io/timerClickCounter/ (GitHub Pages, branche `main`, racine, URL sensible à la casse)
+- Dépôt **public** : `brzomar/timerClickCounter`. Pousser sur `main` publie le site : demander avant chaque push.
+
+## Code
+HTML, CSS et modules JS sans framework, dépendance ni build. Chemins relatifs uniquement (site servi dans un sous-dossier).
+
+- `timer.js` : logique pure (phases, temps, pause), basée sur l'horodatage, jamais sur un cumul de ticks. Testée par `timer.test.js`.
+- `app.js` : interface, compteur, sons, vibration, Wake Lock, stockage.
+- `sw.js` : hors ligne. Répond depuis le cache puis rafraîchit : **une modification n'apparaît qu'au 2e chargement**, en local aussi. Ajouter tout nouveau fichier de l'appli à `FILES`.
+- `localStorage` est partagé avec les autres sites de `brzomar.github.io` : garder le préfixe `wod.`.
+
+## Choix de l'utilisateur, à conserver
+- Compteur sur 1/3 de l'écran, timer sur 2/3. Boutons − et + de même taille, de part et d'autre du compteur (en paysage : sous le compteur).
+- Modes Chrono, Minuteur, Tabata. Pas d'EMOM pour l'instant.
+- Option « Démarre dans 10 s », non comptée dans le temps du WOD.
+- Saisie directe du temps en Chrono (time cap) et Minuteur.
+- Remise à zéro du compteur par appui maintenu.
+
+## Commandes
+- Tests : `node --test`
+- Serveur local : configuration `wod` de `.claude/launch.json` (non versionné), sur http://localhost:8123/timerClickCounter/
+- Vérifier le rendu en 320×568, 375×812 et 740×340 : rien ne doit déborder.
+
+## Android (Play Store)
+Trusted Web Activity dans `android/` : elle affiche le site en ligne, donc modifier le site suffit à mettre l'appli à jour. Étapes détaillées dans `android/README.md`, fiche dans `store/`.
+
+- Pas de Java ni de SDK Android sur le PC : tout est compilé par `.github/workflows/android.yml` (APK de test, AAB, puis test de lancement sur émulateur). `versionCode` = numéro d'exécution.
+- Ne pas retirer `ManageDataLauncherActivity` du manifeste : sans elle, `androidbrowserhelper` 2.8.0 plante à chaque lancement.
+- Identifiant `io.github.brzomar.wodtimer` : définitif une fois l'appli créée dans la Play Console.
+- Clé d'envoi dans `~/wod-timer-cle`, hors du dépôt, et dans les secrets GitHub `KEYSTORE_BASE64` et `KEYSTORE_PASSWORD`. Ne jamais la lire, l'afficher ni la versionner.
+- Ne pas écrire « CrossFit » dans la fiche du store ni dans l'appli Android (marque déposée).
+
+### Reste à faire (au 21 décembre 2026)
+1. Utilisateur : compte Play Console, fiche, envoi de l'AAB signé, test fermé (12 testeurs pendant 14 jours).
+2. Avec l'empreinte SHA-256 de la clé de signature d'application : ajouter `.nojekyll` et `.well-known/assetlinks.json` au dépôt `brzomar/brzomar.github.io` (son portfolio) pour retirer la barre d'adresse.
