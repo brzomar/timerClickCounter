@@ -91,10 +91,10 @@ const saveSettings = () => save('settings', settings);
 
 const FIELDS = {
   chrono: [
-    { key: 'cap', name: 'Time cap', min: 0, max: 5940, step: 60, show: (v) => (v ? formatTime(v) : 'Aucun') },
+    { key: 'cap', name: 'Time cap', min: 0, max: 5999, step: 60, typed: true, hint: (v) => (v ? '' : 'Aucun') },
   ],
   minuteur: [
-    { key: 'duration', name: 'Durée', min: 30, max: 5940, step: 30, show: formatTime },
+    { key: 'duration', name: 'Durée', min: 5, max: 5999, step: 30, typed: true },
   ],
   tabata: [
     { key: 'work', name: 'Travail', min: 5, max: 600, step: 5, show: formatTime },
@@ -123,6 +123,34 @@ function stepButton(label, text, action) {
   return b;
 }
 
+// Saisie directe : un champ minutes et un champ secondes (clavier numérique).
+function timeInput(name, get, set) {
+  const box = document.createElement('div');
+  box.className = 'time-input';
+  const [min, sec] = ['minutes', 'secondes'].map((unit) => {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.inputMode = 'numeric';
+    input.maxLength = 2;
+    input.autocomplete = 'off';
+    input.setAttribute('aria-label', `${name} : ${unit}`);
+    return input;
+  });
+  const render = () => { [min.value, sec.value] = formatTime(get()).split(':'); };
+  for (const input of [min, sec]) {
+    input.addEventListener('focus', () => input.select());
+    input.addEventListener('input', () => {
+      input.value = input.value.replace(/\D/g, '');
+      set(Number(min.value) * 60 + Number(sec.value));
+      if (input === min && min.value.length === 2) sec.focus();
+    });
+    input.addEventListener('blur', render); // remet en forme (90 s -> 01:30)
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.blur(); });
+  }
+  box.append(min, ':', sec);
+  return { el: box, render };
+}
+
 function renderSetup() {
   document.querySelectorAll('[data-mode]').forEach((b) =>
     b.setAttribute('aria-pressed', b.dataset.mode === settings.mode));
@@ -133,15 +161,30 @@ function renderSetup() {
     const name = document.createElement('span');
     name.className = 'name';
     name.textContent = f.name;
-    const out = document.createElement('output');
-    out.textContent = f.show(settings[f.key]);
-    const change = (delta) => () => {
-      settings[f.key] = Math.min(f.max, Math.max(f.min, settings[f.key] + delta));
-      out.textContent = f.show(settings[f.key]);
+    const hint = document.createElement('small');
+    const set = (value) => {
+      settings[f.key] = Math.min(f.max, Math.max(f.min, value));
+      hint.textContent = f.hint?.(settings[f.key]) ?? '';
       saveSettings();
     };
-    row.append(name, stepButton(`${f.name} : moins`, '−', change(-f.step)), out,
-      stepButton(`${f.name} : plus`, '+', change(f.step)));
+    let value;
+    if (f.typed) {
+      value = timeInput(f.name, () => settings[f.key], set);
+    } else {
+      const out = document.createElement('output');
+      value = { el: out, render: () => { out.textContent = f.show(settings[f.key]); } };
+    }
+    // Les boutons s'alignent sur le pas : 12:10 puis + donne 12:30.
+    const step = (dir) => () => {
+      const n = settings[f.key] / f.step;
+      set((dir > 0 ? Math.floor(n) + 1 : Math.ceil(n) - 1) * f.step);
+      value.render();
+    };
+    set(settings[f.key]);
+    value.render();
+    name.append(hint);
+    row.append(name, stepButton(`${f.name} : moins`, '−', step(-1)), value.el,
+      stepButton(`${f.name} : plus`, '+', step(1)));
     return row;
   }));
 }

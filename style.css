@@ -106,6 +106,17 @@ main {
 .field { display: flex; align-items: center; gap: 8px; }
 .field .name { flex: 1; }
 .field output { min-width: 84px; text-align: center; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.field small { display: block; font-size: 14px; color: #c9cdd1; }
+.time-input {
+  display: flex; align-items: center; height: 44px; padding: 0 4px;
+  background: #1c1e20; border-radius: 10px; font-size: 24px; font-weight: 700;
+}
+.time-input input {
+  width: 42px; height: 100%; padding: 0; border: 0; background: none; color: inherit;
+  font: inherit; text-align: center; font-variant-numeric: tabular-nums;
+  -webkit-user-select: text; user-select: text;
+}
+.time-input input:focus { outline: 2px solid #fff; outline-offset: -4px; border-radius: 10px; box-shadow: none; }
 .step { width: 52px; height: 44px; border-radius: 10px; background: var(--btn); font-size: 26px; line-height: 1; touch-action: none; }
 .step:active { background: #ffffff55; }
 
