@@ -35,6 +35,9 @@ Trusted Web Activity dans `android/` : elle affiche le site en ligne, donc modif
 - Clé d'envoi dans `~/wod-timer-cle`, hors du dépôt, et dans les secrets GitHub `KEYSTORE_BASE64` et `KEYSTORE_PASSWORD`. Ne jamais la lire, l'afficher ni la versionner.
 - Ne pas écrire « CrossFit » dans la fiche du store ni dans l'appli Android (marque déposée).
 
-### Reste à faire (au 21 décembre 2026)
+### Publication en pause (décision du 22 décembre 2026)
+L'utilisateur ne veut pas payer le compte Play Console (environ 25 $) ni le compte Apple (environ 99 $ par an). Il partage le lien du site, installable depuis le navigateur, et éventuellement l'APK. Ne pas relancer la publication sur un store sans qu'il le demande.
+
+Si un jour il reprend :
 1. Utilisateur : compte Play Console, fiche, envoi de l'AAB signé, test fermé (12 testeurs pendant 14 jours).
 2. Avec l'empreinte SHA-256 de la clé de signature d'application : ajouter `.nojekyll` et `.well-known/assetlinks.json` au dépôt `brzomar/brzomar.github.io` (son portfolio) pour retirer la barre d'adresse.
