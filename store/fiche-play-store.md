@@ -12,7 +12,8 @@ TIMER
 • Chrono pour les For Time, avec time cap optionnel
 • Minuteur pour les AMRAP
 • Tabata avec travail, repos et nombre de rounds réglables
-• Option « Démarre dans 10 s » pour te mettre en place
+• Splits en chrono : temps de chaque round et temps cumulé
+• Départ différé réglable (10 s par défaut) pour te mettre en place
 • Une couleur par phase et de gros chiffres, lisibles de loin
 • Bips sur les 3 dernières secondes, que tu peux couper
 

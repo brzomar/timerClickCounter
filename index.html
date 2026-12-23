@@ -17,10 +17,12 @@
     <div class="counter-inner">
       <div class="push-row">
         <button class="push minus" id="minus" aria-label="Moins un"></button>
-        <div class="drums" id="drums" role="status" aria-label="0"></div>
+        <div class="count" id="count">
+          <div class="drums" id="drums" role="status" aria-label="0"></div>
+          <button class="reset" id="reset"><span>Maintenir pour remettre à 0</span></button>
+        </div>
         <button class="push plus" id="plus" aria-label="Plus un"></button>
       </div>
-      <button class="reset" id="reset"><span>Maintenir pour remettre à 0</span></button>
     </div>
   </section>
 
@@ -35,7 +37,11 @@
         <button class="mute" data-mute></button>
       </div>
       <div class="fields" id="fields"></div>
-      <label class="prep"><span>Démarre dans 10 s</span><input type="checkbox" role="switch" id="prep"></label>
+      <div class="prep">
+        <label for="prep-seconds">Démarre dans</label>
+        <input type="text" inputmode="numeric" maxlength="2" autocomplete="off" id="prep-seconds" aria-label="Démarre dans : secondes">
+        <label class="switch"><span>s</span><input type="checkbox" role="switch" id="prep" aria-label="Décompte avant le départ"></label>
+      </div>
       <button class="main-btn" id="start">Démarrer</button>
     </div>
 
@@ -47,10 +53,12 @@
       <div class="readout">
         <div class="time" id="time" role="timer"></div>
         <div class="sub" id="sub"></div>
+        <ol class="splits" id="splits" aria-label="Splits" hidden></ol>
       </div>
       <div class="actions">
         <button class="main-btn quiet" id="stop">Stop</button>
         <button class="main-btn" id="pause">Pause</button>
+        <button class="main-btn" id="split" hidden>Split</button>
       </div>
     </div>
   </section>

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { stateAt, formatTime, startRun, pauseRun, resumeRun, elapsed } from './timer.js';
+import { stateAt, formatTime, addSplit, lapTimes, startRun, pauseRun, resumeRun, elapsed } from './timer.js';
 
 const pick = (cfg, ms) => {
   const { phase, seconds, round } = stateAt(cfg, ms);
@@ -13,6 +13,19 @@ test('les 10 s de préparation ne comptent pas dans le WOD', () => {
   assert.deepEqual(pick(cfg, 9_999), ['prep', 1, 0]);
   assert.deepEqual(pick(cfg, 10_000), ['work', 0, 0]);
   assert.deepEqual(pick(cfg, 75_000), ['work', 65, 0]);
+});
+
+test('délai de préparation réglable', () => {
+  const cfg = { mode: 'minuteur', prep: true, prepSeconds: 5, duration: 60 };
+  assert.deepEqual(pick(cfg, 0), ['prep', 5, 0]);
+  assert.deepEqual(pick(cfg, 5_000), ['work', 60, 0]);
+});
+
+test('splits : temps cumulés, temps par split, double appui ignoré', () => {
+  let splits = [];
+  for (const s of [0, 65, 65, 150]) splits = addSplit(splits, s);
+  assert.deepEqual(splits, [65, 150]);
+  assert.deepEqual(lapTimes(splits), [65, 85]);
 });
 
 test('sans préparation, départ immédiat', () => {

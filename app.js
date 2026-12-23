@@ -1,4 +1,4 @@
-import { stateAt, formatTime, startRun, pauseRun, resumeRun, elapsed } from './timer.js';
+import { PREP_SECONDS, stateAt, formatTime, addSplit, lapTimes, startRun, pauseRun, resumeRun, elapsed } from './timer.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -65,10 +65,12 @@ setCount(count);
 $('plus').addEventListener('click', () => { setCount(count + 1, 1); vibrate(30); });
 $('minus').addEventListener('click', () => { setCount(count - 1, -1); vibrate(30); });
 
+// Maintenir les chiffres ou le texte dessous : zone large, sans gros bouton.
 const reset = $('reset');
+const holdArea = $('count');
 let holdTimer = null;
 const holdStart = () => {
-  if (holdTimer) return;
+  if (holdTimer || count === 0) return;
   reset.classList.add('holding');
   holdTimer = setTimeout(() => { setCount(0); vibrate([60, 40, 60]); holdEnd(); }, 800);
 };
@@ -77,8 +79,8 @@ const holdEnd = () => {
   holdTimer = null;
   reset.classList.remove('holding');
 };
-reset.addEventListener('pointerdown', holdStart);
-for (const e of ['pointerup', 'pointerleave', 'pointercancel', 'blur', 'keyup']) reset.addEventListener(e, holdEnd);
+holdArea.addEventListener('pointerdown', holdStart);
+for (const e of ['pointerup', 'pointerleave', 'pointercancel', 'focusout', 'keyup']) holdArea.addEventListener(e, holdEnd);
 reset.addEventListener('keydown', (e) => {
   if (!e.repeat && (e.key === ' ' || e.key === 'Enter')) holdStart();
 });
@@ -86,7 +88,7 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
 
 /* ---------- Réglages ---------- */
 const settings = {
-  mode: 'minuteur', prep: true, muted: false,
+  mode: 'minuteur', prep: true, prepSeconds: PREP_SECONDS, muted: false,
   cap: 0, duration: 1200, work: 20, rest: 10, rounds: 8,
   ...load('settings', {}),
 };
@@ -156,25 +158,51 @@ function timeInput(name, get, set) {
 }
 
 // Sous le chrono : absence de time cap, et dernier temps pour qu'un Stop ne le perde pas.
-const hint = document.createElement('p');
+const hint = document.createElement('div');
 hint.className = 'hint';
 let lastTime = load('lastTime', null);
+let lastSplits = load('lastSplits', []);
+
+// Le plus récent en haut : numéro, temps du split, temps cumulé.
+function renderSplits(list, splits) {
+  const laps = lapTimes(splits);
+  list.replaceChildren(...splits.map((total, i) => {
+    const li = document.createElement('li');
+    const cells = [['span', `Split ${i + 1}`], ['b', formatTime(laps[i])], ['span', formatTime(total)]];
+    li.append(...cells.map(([tag, text]) => {
+      const cell = document.createElement(tag);
+      cell.textContent = text;
+      return cell;
+    }));
+    return li;
+  }).reverse());
+  list.scrollTop = 0;
+}
 function renderHint() {
   hint.hidden = settings.mode !== 'chrono';
   hint.replaceChildren();
-  if (!settings.cap) hint.append('Sans time cap');
+  const info = document.createElement('p');
+  hint.append(info);
+  if (!settings.cap) info.append('Sans time cap');
   if (lastTime !== null) {
     const b = document.createElement('b');
     b.textContent = formatTime(lastTime);
-    if (hint.hasChildNodes()) hint.append(document.createElement('br'));
-    hint.append('Dernier temps : ', b);
+    if (info.hasChildNodes()) info.append(document.createElement('br'));
+    info.append('Dernier temps : ', b);
+    if (lastSplits.length) {
+      const list = document.createElement('ol');
+      list.className = 'splits';
+      list.setAttribute('aria-label', 'Derniers splits');
+      renderSplits(list, lastSplits);
+      hint.append(list);
+    }
   }
 }
 
 function renderSetup() {
   document.querySelectorAll('[data-mode]').forEach((b) =>
     b.setAttribute('aria-pressed', b.dataset.mode === settings.mode));
-  $('prep').checked = settings.prep;
+  renderPrep();
   const rows = FIELDS[settings.mode].map((f) => {
     const row = document.createElement('div');
     row.className = f.typed ? 'field hero' : 'field';
@@ -212,7 +240,24 @@ document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('clic
   saveSettings();
   renderSetup();
 }));
+
+const prepSeconds = $('prep-seconds');
+function renderPrep() {
+  $('prep').checked = settings.prep;
+  prepSeconds.value = settings.prepSeconds;
+}
 $('prep').addEventListener('change', (e) => { settings.prep = e.target.checked; saveSettings(); });
+prepSeconds.addEventListener('focus', () => prepSeconds.select());
+prepSeconds.addEventListener('input', () => {
+  prepSeconds.value = prepSeconds.value.replace(/\D/g, '');
+  const value = Number(prepSeconds.value);
+  if (!value) return; // vide ou 0 : l'ancienne valeur revient en quittant le champ
+  settings.prepSeconds = value;
+  settings.prep = $('prep').checked = true;
+  saveSettings();
+});
+prepSeconds.addEventListener('blur', renderPrep);
+prepSeconds.addEventListener('keydown', (e) => { if (e.key === 'Enter') prepSeconds.blur(); });
 
 /* ---------- Son ---------- */
 let audio = null;
@@ -273,6 +318,7 @@ const MODES = { chrono: 'Chrono', minuteur: 'Minuteur' };
 let run = null;
 let finished = false;
 let ticker = null;
+let splits = [];
 let last = { index: -1, remaining: null };
 
 // Agrandit l'heure jusqu'à remplir la largeur (ou la hauteur) disponible.
@@ -286,7 +332,7 @@ function fitTime() {
   el.textContent = text;
   const box = el.parentElement;
   const byWidth = (box.clientWidth / width) * 98;
-  const byHeight = box.clientHeight - $('sub').offsetHeight;
+  const byHeight = box.clientHeight - $('sub').offsetHeight - $('splits').offsetHeight;
   el.style.fontSize = `${Math.floor(Math.min(byWidth, byHeight, 420))}px`;
 }
 new ResizeObserver(fitTime).observe($('time').parentElement);
@@ -327,6 +373,11 @@ function tick() {
     else if (cfg.mode === 'chrono' && cfg.cap) sub = `Cap ${formatTime(cfg.cap)}`;
   }
   setText($('sub'), sub);
+  // La place des splits est réservée dès le départ : les chiffres ne bougent pas au premier.
+  $('splits').hidden = cfg.mode !== 'chrono' || s.phase === 'prep';
+  const canSplit = cfg.mode === 'chrono' && s.phase === 'work' && !paused;
+  $('split').hidden = !canSplit;
+  $('pause').classList.toggle('quiet', canSplit);
   if (refit) fitTime();
   setText($('pause'), paused ? 'Reprendre' : 'Pause');
   $('pause').hidden = finished;
@@ -343,6 +394,8 @@ $('start').addEventListener('click', () => {
   run = startRun(settings, Date.now());
   finished = false;
   last = { index: -1, remaining: null };
+  splits = [];
+  renderSplits($('splits'), splits);
   showRunning(true);
   tick();
   ticker = setInterval(tick, 50);
@@ -355,11 +408,20 @@ $('pause').addEventListener('click', () => {
   run = run.pausedAt === null ? pauseRun(run, now) : resumeRun(run, now);
   tick();
 });
+$('split').addEventListener('click', () => {
+  tick(); // temps à jour au moment de l'appui
+  if (!run || run.pausedAt !== null || last.phase !== 'work') return;
+  splits = addSplit(splits, last.seconds);
+  renderSplits($('splits'), splits);
+  vibrate(40);
+});
 $('stop').addEventListener('click', () => {
   clearInterval(ticker);
   if (run.cfg.mode === 'chrono' && last.phase !== 'prep') {
     lastTime = last.seconds;
     save('lastTime', lastTime);
+    lastSplits = splits;
+    save('lastSplits', lastSplits);
   }
   run = null;
   $('timer').dataset.phase = 'idle';

@@ -1,10 +1,10 @@
 // Logique pure du timer : (config, temps écoulé) -> ce qu'il faut afficher.
-export const PREP_MS = 10_000;
+export const PREP_SECONDS = 10; // délai par défaut avant le départ
 
 // Une durée null = phase sans fin (chrono sans time cap).
 export function buildSegments(cfg) {
   const segments = [];
-  if (cfg.prep) segments.push({ phase: 'prep', ms: PREP_MS, round: 0 });
+  if (cfg.prep) segments.push({ phase: 'prep', ms: (cfg.prepSeconds ?? PREP_SECONDS) * 1000, round: 0 });
 
   if (cfg.mode === 'chrono') {
     segments.push({ phase: 'work', ms: cfg.cap ? cfg.cap * 1000 : null, round: 0, up: true });
@@ -48,6 +48,11 @@ export function formatTime(seconds) {
   const m = Math.floor(seconds / 60);
   return `${String(m).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 }
+
+// Splits : temps cumulés, en secondes. Un double appui dans la même seconde est ignoré.
+export const addSplit = (splits, seconds) =>
+  seconds > (splits.at(-1) ?? 0) ? [...splits, seconds] : splits;
+export const lapTimes = (splits) => splits.map((total, i) => total - (splits[i - 1] ?? 0));
 
 // Chronomètre basé sur l'horodatage : reste juste même si la page est ralentie.
 export const startRun = (cfg, now) => ({ cfg: { ...cfg }, startedAt: now, pausedAt: null });
