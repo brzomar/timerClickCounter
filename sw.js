@@ -2,7 +2,7 @@
 // arrière-plan : une mise à jour publiée apparaît à l'ouverture suivante.
 const CACHE = 'wod-timer';
 const FILES = [
-  './', 'style.css', 'app.js', 'timer.js', 'manifest.webmanifest',
+  './', 'style.css', 'app.js', 'timer.js', 'i18n.js', 'manifest.webmanifest', 'partage/qr-code.svg',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 

@@ -11,16 +11,20 @@ HTML, CSS et modules JS sans framework, dépendance ni build. Chemins relatifs u
 
 - `timer.js` : logique pure (phases, temps, pause), basée sur l'horodatage, jamais sur un cumul de ticks. Testée par `timer.test.js`.
 - `app.js` : interface, compteur, sons, vibration, Wake Lock, stockage.
+- `i18n.js` : textes FR et EN et drapeaux SVG. Tout texte affiché passe par `t('clé')`, `data-text` ou `data-label`.
 - `sw.js` : hors ligne. Répond depuis le cache puis rafraîchit : **une modification n'apparaît qu'au 2e chargement**, en local aussi. Ajouter tout nouveau fichier de l'appli à `FILES`.
 - `localStorage` est partagé avec les autres sites de `brzomar.github.io` : garder le préfixe `wod.`.
 
 ## Choix de l'utilisateur, à conserver
-- Compteur sur 1/5 de l'écran, timer sur 4/5. Boutons − et + de même taille, de part et d'autre du compteur (en paysage : sous le compteur).
+- En-tête : nom de l'appli, puis partage, drapeau et son (seul le son reste pendant le WOD). En paysage, dans la colonne du compteur.
+- En-tête et compteur sur 1/3 de l'écran, timer sur 2/3 (1/5 essayé, puis abandonné). Boutons − et + de même taille, de part et d'autre du compteur (en paysage : sous le compteur).
+- Bouton drapeau FR/EN : montre la langue affichée, français par défaut, choix mémorisé.
+- Bouton de partage : fenêtre avec le QR code (`partage/qr-code.svg`), envoi et copie du lien. Si l'adresse change, refaire le QR code et `APP_URL`.
 - Modes Chrono, Minuteur, Tabata. Pas d'EMOM pour l'instant.
 - Délai de départ en barre de choix (Direct, 5, 10, 20 s, Autre de 1 à 99 ; 10 s par défaut), pas d'interrupteur ; non compté dans le temps du WOD.
-- Splits en Chrono : temps du split et temps cumulé, conservés après Stop avec le dernier temps.
-- Saisie directe du temps en Chrono (time cap) et Minuteur.
-- Remise à zéro du compteur par appui maintenu sur les chiffres ou sur le texte dessous (un simple label, pas un bouton visible).
+- Splits en Chrono : temps du split et temps cumulé, conservés après Stop avec le dernier temps. Chaque split s'efface par sa croix (son temps revient au suivant) ; « Effacer » après Stop retire le dernier temps et tous les splits.
+- Saisie directe des valeurs dans les trois modes, rounds du Tabata compris.
+- Remise à zéro du compteur : pastille « Maintenir pour remettre à 0 » sous la rangée − chiffres +, toujours sur une seule ligne, à maintenir 0,8 s (les chiffres aussi). L'utilisateur a refusé le simple label (trop peu visible) et le texte court « Remise à 0 ».
 
 ## Commandes
 - Tests : `node --test`

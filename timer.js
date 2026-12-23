@@ -52,6 +52,8 @@ export function formatTime(seconds) {
 // Splits : temps cumulés, en secondes. Un double appui dans la même seconde est ignoré.
 export const addSplit = (splits, seconds) =>
   seconds > (splits.at(-1) ?? 0) ? [...splits, seconds] : splits;
+// Le temps d'un split effacé revient au suivant : les temps cumulés restent justes.
+export const removeSplit = (splits, index) => splits.filter((_, i) => i !== index);
 export const lapTimes = (splits) => splits.map((total, i) => total - (splits[i - 1] ?? 0));
 
 // Chronomètre basé sur l'horodatage : reste juste même si la page est ralentie.

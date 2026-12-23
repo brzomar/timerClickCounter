@@ -1,4 +1,5 @@
-import { PREP_SECONDS, stateAt, formatTime, addSplit, lapTimes, startRun, pauseRun, resumeRun, elapsed } from './timer.js';
+import { PREP_SECONDS, stateAt, formatTime, addSplit, removeSplit, lapTimes, startRun, pauseRun, resumeRun, elapsed } from './timer.js';
+import { TEXTS, FLAGS } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -65,7 +66,7 @@ setCount(count);
 $('plus').addEventListener('click', () => { setCount(count + 1, 1); vibrate(30); });
 $('minus').addEventListener('click', () => { setCount(count - 1, -1); vibrate(30); });
 
-// Maintenir les chiffres ou le texte dessous : zone large, sans gros bouton.
+// Maintenir la pastille ou les chiffres.
 const reset = $('reset');
 const holdArea = $('count');
 let holdTimer = null;
@@ -89,22 +90,23 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
 /* ---------- Réglages ---------- */
 const settings = {
   mode: 'minuteur', prep: true, prepSeconds: PREP_SECONDS, muted: false,
-  cap: 0, duration: 1200, work: 20, rest: 10, rounds: 8,
+  lang: 'fr', cap: 0, duration: 1200, work: 20, rest: 10, rounds: 8,
   ...load('settings', {}),
 };
 const saveSettings = () => save('settings', settings);
+const t = (key) => TEXTS[settings.lang][key];
 
 const FIELDS = {
   chrono: [
-    { key: 'cap', name: 'Time cap', min: 0, max: 5999, step: 60, typed: true },
+    { key: 'cap', min: 0, max: 5999, step: 60, time: true },
   ],
   minuteur: [
-    { key: 'duration', name: 'Durée', min: 5, max: 5999, step: 30, typed: true },
+    { key: 'duration', min: 5, max: 5999, step: 30, time: true },
   ],
   tabata: [
-    { key: 'work', name: 'Travail', min: 5, max: 600, step: 5, show: formatTime },
-    { key: 'rest', name: 'Repos', min: 5, max: 600, step: 5, show: formatTime },
-    { key: 'rounds', name: 'Rounds', min: 1, max: 50, step: 1, show: String },
+    { key: 'work', min: 5, max: 600, step: 5, time: true },
+    { key: 'rest', min: 5, max: 600, step: 5, time: true },
+    { key: 'rounds', min: 1, max: 50, step: 1 },
   ],
 };
 
@@ -129,32 +131,42 @@ function stepButton(label, dir, action) {
   return b;
 }
 
-// Saisie directe : un champ minutes et un champ secondes (clavier numérique).
-function timeInput(name, get, set) {
+// Saisie directe au clavier numérique, deux chiffres par champ.
+function digitInput(label, onInput, onBlur) {
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.inputMode = 'numeric';
+  input.maxLength = 2;
+  input.autocomplete = 'off';
+  input.setAttribute('aria-label', label);
+  input.addEventListener('focus', () => input.select());
+  input.addEventListener('input', () => {
+    input.value = input.value.replace(/\D/g, '');
+    onInput(input);
+  });
+  input.addEventListener('blur', onBlur);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.blur(); });
+  return input;
+}
+function inputBox(...content) {
   const box = document.createElement('div');
   box.className = 'time-input';
-  const [min, sec] = ['minutes', 'secondes'].map((unit) => {
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.inputMode = 'numeric';
-    input.maxLength = 2;
-    input.autocomplete = 'off';
-    input.setAttribute('aria-label', `${name} : ${unit}`);
-    return input;
-  });
-  const render = () => { [min.value, sec.value] = formatTime(get()).split(':'); };
-  for (const input of [min, sec]) {
-    input.addEventListener('focus', () => input.select());
-    input.addEventListener('input', () => {
-      input.value = input.value.replace(/\D/g, '');
-      set(Number(min.value) * 60 + Number(sec.value));
-      if (input === min && min.value.length === 2) sec.focus();
-    });
-    input.addEventListener('blur', render); // remet en forme (90 s -> 01:30)
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.blur(); });
-  }
-  box.append(min, ':', sec);
-  return { el: box, render };
+  box.append(...content);
+  return box;
+}
+function timeInput(name, get, set) {
+  const render = () => { [min.value, sec.value] = formatTime(get()).split(':'); }; // 90 s -> 01:30
+  const onInput = (input) => {
+    set(Number(min.value) * 60 + Number(sec.value));
+    if (input === min && min.value.length === 2) sec.focus();
+  };
+  const [min, sec] = ['minutes', 'seconds'].map((unit) => digitInput(`${name} : ${t(unit)}`, onInput, render));
+  return { el: inputBox(min, ':', sec), render };
+}
+function numberInput(name, get, set) {
+  const render = () => { input.value = get(); };
+  const input = digitInput(name, () => { if (input.value) set(Number(input.value)); }, render);
+  return { el: inputBox(input), render };
 }
 
 // Sous le chrono : absence de time cap, et dernier temps pour qu'un Stop ne le perde pas.
@@ -164,7 +176,7 @@ let lastTime = load('lastTime', null);
 let lastSplits = load('lastSplits', []);
 
 // Le plus récent en haut : numéro, temps du split, temps cumulé.
-function renderSplits(list, splits) {
+function renderSplits(list, splits, onRemove) {
   const laps = lapTimes(splits);
   list.replaceChildren(...splits.map((total, i) => {
     const li = document.createElement('li');
@@ -174,28 +186,52 @@ function renderSplits(list, splits) {
       cell.textContent = text;
       return cell;
     }));
+    const del = document.createElement('button');
+    del.className = 'del';
+    del.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    del.setAttribute('aria-label', `${t('removeSplit')} ${i + 1}`);
+    del.addEventListener('click', () => { vibrate(40); onRemove(i); });
+    li.append(del);
     return li;
   }).reverse());
-  list.scrollTop = 0;
+}
+function setLastTime(value) {
+  lastTime = value;
+  save('lastTime', lastTime);
+}
+function setLastSplits(value) {
+  lastSplits = value;
+  save('lastSplits', lastSplits);
 }
 function renderHint() {
   hint.hidden = settings.mode !== 'chrono';
   hint.replaceChildren();
   const info = document.createElement('p');
   hint.append(info);
-  if (!settings.cap) info.append('Sans time cap');
+  if (!settings.cap) info.append(t('noCap'));
   if (lastTime !== null) {
     const b = document.createElement('b');
     b.textContent = formatTime(lastTime);
     if (info.hasChildNodes()) info.append(document.createElement('br'));
-    info.append('Dernier temps : ', b);
+    info.append(t('lastTime'), b);
     if (lastSplits.length) {
       const list = document.createElement('ol');
       list.className = 'splits';
-      list.setAttribute('aria-label', 'Derniers splits');
-      renderSplits(list, lastSplits);
+      list.setAttribute('aria-label', t('lastSplits'));
+      const update = (value) => {
+        setLastSplits(value);
+        if (!value.length) return renderHint();
+        renderSplits(list, value, remove);
+      };
+      const remove = (i) => update(removeSplit(lastSplits, i));
+      renderSplits(list, lastSplits, remove);
       hint.append(list);
     }
+    const clear = document.createElement('button');
+    clear.className = 'clear';
+    clear.textContent = t('clear');
+    clear.addEventListener('click', () => { setLastTime(null); setLastSplits([]); renderHint(); });
+    hint.append(clear);
   }
 }
 
@@ -205,22 +241,16 @@ function renderSetup() {
   renderPrep();
   const rows = FIELDS[settings.mode].map((f) => {
     const row = document.createElement('div');
-    row.className = f.typed ? 'field hero' : 'field';
+    row.className = FIELDS[settings.mode].length === 1 ? 'field hero' : 'field';
     const name = document.createElement('span');
     name.className = 'name';
-    name.textContent = f.name;
+    name.textContent = t(f.key);
     const set = (value) => {
       settings[f.key] = Math.min(f.max, Math.max(f.min, value));
       saveSettings();
       renderHint();
     };
-    let value;
-    if (f.typed) {
-      value = timeInput(f.name, () => settings[f.key], set);
-    } else {
-      const out = document.createElement('output');
-      value = { el: out, render: () => { out.textContent = f.show(settings[f.key]); } };
-    }
+    const value = (f.time ? timeInput : numberInput)(t(f.key), () => settings[f.key], set);
     // Les boutons s'alignent sur le pas : 12:10 puis + donne 12:30.
     const step = (dir) => () => {
       const n = settings[f.key] / f.step;
@@ -228,8 +258,8 @@ function renderSetup() {
       value.render();
     };
     value.render();
-    row.append(name, stepButton(`${f.name} : moins`, -1, step(-1)), value.el,
-      stepButton(`${f.name} : plus`, 1, step(1)));
+    row.append(name, stepButton(`${t(f.key)} : ${t('less')}`, -1, step(-1)), value.el,
+      stepButton(`${t(f.key)} : ${t('more')}`, 1, step(1)));
     return row;
   });
   $('fields').replaceChildren(...rows, hint);
@@ -285,31 +315,29 @@ function unlockAudio() {
 }
 function beep(freq, ms, delay = 0) {
   if (settings.muted || !audio) return;
-  const t = audio.currentTime + delay;
+  const at = audio.currentTime + delay;
   const osc = audio.createOscillator();
   const gain = audio.createGain();
   osc.type = 'square';
   osc.frequency.value = freq;
-  gain.gain.setValueAtTime(0.35, t);
-  gain.gain.setValueAtTime(0.35, t + ms / 1000 - 0.02);
-  gain.gain.linearRampToValueAtTime(0, t + ms / 1000);
+  gain.gain.setValueAtTime(0.35, at);
+  gain.gain.setValueAtTime(0.35, at + ms / 1000 - 0.02);
+  gain.gain.linearRampToValueAtTime(0, at + ms / 1000);
   osc.connect(gain).connect(audio.destination);
-  osc.start(t);
-  osc.stop(t + ms / 1000);
+  osc.start(at);
+  osc.stop(at + ms / 1000);
 }
 
 const SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/>';
 function renderMute() {
-  document.querySelectorAll('[data-mute]').forEach((b) => {
-    b.innerHTML = SPEAKER + (settings.muted ? '<path d="M17 9l5 6M22 9l-5 6"/></svg>' : '<path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg>');
-    b.setAttribute('aria-label', settings.muted ? 'Activer le son' : 'Couper le son');
-  });
+  $('mute').innerHTML = SPEAKER + (settings.muted ? '<path d="M17 9l5 6M22 9l-5 6"/></svg>' : '<path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg>');
+  $('mute').setAttribute('aria-label', t(settings.muted ? 'unmute' : 'mute'));
 }
-document.querySelectorAll('[data-mute]').forEach((b) => b.addEventListener('click', () => {
+$('mute').addEventListener('click', () => {
   settings.muted = !settings.muted;
   saveSettings();
   renderMute();
-}));
+});
 
 /* ---------- Écran allumé ---------- */
 let wakeLock = null;
@@ -328,8 +356,6 @@ async function syncWakeLock() {
 }
 
 /* ---------- Timer ---------- */
-const PHASES = { prep: 'Démarre dans', work: 'Travail', rest: 'Repos', done: 'Terminé' };
-const MODES = { chrono: 'Chrono', minuteur: 'Minuteur' };
 let run = null;
 let finished = false;
 let ticker = null;
@@ -379,8 +405,8 @@ function tick() {
   const paused = run.pausedAt !== null;
   $('timer').dataset.phase = s.phase;
   $('timer').toggleAttribute('data-paused', paused);
-  const label = s.phase === 'work' && cfg.mode !== 'tabata' ? MODES[cfg.mode] : PHASES[s.phase];
-  setText($('phase'), paused ? 'En pause' : label);
+  const label = s.phase === 'work' && cfg.mode !== 'tabata' ? t(cfg.mode) : t(s.phase);
+  setText($('phase'), paused ? t('paused') : label);
   setText($('time'), s.phase === 'prep' ? String(s.seconds) : formatTime(s.seconds));
   let sub = '';
   if (s.phase !== 'prep') {
@@ -394,14 +420,20 @@ function tick() {
   $('split').hidden = !canSplit;
   $('pause').classList.toggle('quiet', canSplit);
   if (refit) fitTime();
-  setText($('pause'), paused ? 'Reprendre' : 'Pause');
+  setText($('pause'), t(paused ? 'resume' : 'pause'));
   $('pause').hidden = finished;
-  setText($('stop'), finished ? 'Retour' : 'Stop');
+  setText($('stop'), t(finished ? 'back' : 'stop'));
 }
 
 function showRunning(on) {
   $('setup').hidden = on;
   $('running').hidden = !on;
+  $('share').hidden = $('lang').hidden = on; // seul le son reste utile en plein WOD
+}
+
+function setSplits(value) {
+  splits = value;
+  renderSplits($('splits'), splits, (i) => setSplits(removeSplit(splits, i)));
 }
 
 $('start').addEventListener('click', () => {
@@ -409,8 +441,7 @@ $('start').addEventListener('click', () => {
   run = startRun(settings, Date.now());
   finished = false;
   last = { index: -1, remaining: null };
-  splits = [];
-  renderSplits($('splits'), splits);
+  setSplits([]);
   showRunning(true);
   tick();
   ticker = setInterval(tick, 50);
@@ -426,17 +457,15 @@ $('pause').addEventListener('click', () => {
 $('split').addEventListener('click', () => {
   tick(); // temps à jour au moment de l'appui
   if (!run || run.pausedAt !== null || last.phase !== 'work') return;
-  splits = addSplit(splits, last.seconds);
-  renderSplits($('splits'), splits);
+  setSplits(addSplit(splits, last.seconds));
+  $('splits').scrollTop = 0;
   vibrate(40);
 });
 $('stop').addEventListener('click', () => {
   clearInterval(ticker);
   if (run.cfg.mode === 'chrono' && last.phase !== 'prep') {
-    lastTime = last.seconds;
-    save('lastTime', lastTime);
-    lastSplits = splits;
-    save('lastSplits', lastSplits);
+    setLastTime(last.seconds);
+    setLastSplits(splits);
   }
   run = null;
   $('timer').dataset.phase = 'idle';
@@ -451,7 +480,48 @@ document.addEventListener('visibilitychange', () => {
   tick();
 });
 
-renderSetup();
-renderMute();
+/* ---------- Partage ---------- */
+// Adresse publique, celle du QR code (partage/qr-code.svg).
+const APP_URL = 'https://brzomar.github.io/timerClickCounter/';
+const shareBox = $('share-box');
+$('share-send').hidden = !navigator.share;
+$('share').addEventListener('click', () => shareBox.showModal());
+$('share-close').addEventListener('click', () => shareBox.close());
+shareBox.addEventListener('click', (e) => { if (e.target === shareBox) shareBox.close(); }); // appui à côté
+$('share-send').addEventListener('click', () => {
+  navigator.share({ title: 'WOD Timer', url: APP_URL }).catch(() => {}); // annulé
+});
+let copyTimer = null;
+$('share-copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(APP_URL);
+    $('share-copy').textContent = t('copied');
+  } catch {
+    $('share-copy').textContent = APP_URL.replace('https://', ''); // copie refusée : on montre l'adresse
+  }
+  clearTimeout(copyTimer);
+  copyTimer = setTimeout(() => { $('share-copy').textContent = t('copy'); }, 2500);
+});
+
+/* ---------- Langue ---------- */
+// Le drapeau montre la langue affichée ; un appui passe à l'autre.
+function renderLang() {
+  document.documentElement.lang = settings.lang;
+  document.querySelectorAll('[data-text]').forEach((el) => { el.textContent = t(el.dataset.text); });
+  document.querySelectorAll('[data-label]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.label)));
+  document.querySelectorAll('[data-alt]').forEach((el) => { el.alt = t(el.dataset.alt); });
+  prepCustom.placeholder = t('other');
+  $('lang').innerHTML = `${FLAGS[settings.lang]}<span>${settings.lang.toUpperCase()}</span>`;
+  $('lang').setAttribute('aria-label', t('switchLang'));
+  renderSetup();
+  renderMute();
+}
+$('lang').addEventListener('click', () => {
+  settings.lang = settings.lang === 'fr' ? 'en' : 'fr';
+  saveSettings();
+  renderLang();
+});
+if (!TEXTS[settings.lang]) settings.lang = 'fr';
+renderLang();
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

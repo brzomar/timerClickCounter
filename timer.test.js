@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { stateAt, formatTime, addSplit, lapTimes, startRun, pauseRun, resumeRun, elapsed } from './timer.js';
+import { stateAt, formatTime, addSplit, removeSplit, lapTimes, startRun, pauseRun, resumeRun, elapsed } from './timer.js';
+import { TEXTS } from './i18n.js';
 
 const pick = (cfg, ms) => {
   const { phase, seconds, round } = stateAt(cfg, ms);
@@ -68,4 +69,14 @@ test('format', () => {
   assert.equal(formatTime(0), '00:00');
   assert.equal(formatTime(1182), '19:42');
   assert.equal(formatTime(6000), '100:00');
+});
+
+test('effacer un split rend son temps au suivant', () => {
+  assert.deepEqual(removeSplit([60, 130, 200], 1), [60, 200]);
+  assert.deepEqual(lapTimes(removeSplit([60, 130, 200], 1)), [60, 140]);
+  assert.deepEqual(removeSplit([60], 0), []);
+});
+
+test('mêmes textes en français et en anglais', () => {
+  assert.deepEqual(Object.keys(TEXTS.en), Object.keys(TEXTS.fr));
 });

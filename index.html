@@ -13,15 +13,27 @@
 </head>
 <body>
 <main>
-  <section class="counter" aria-label="Compteur">
+  <header class="head">
+    <h1>WOD Timer</h1>
+    <button id="share" data-label="share" aria-label="Partager l'appli">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="M8.3 10.7l6.9-3.9M8.3 13.3l6.9 3.9"/></svg>
+    </button>
+    <button class="lang" id="lang"></button>
+    <button id="mute"></button>
+  </header>
+
+  <section class="counter" data-label="counter" aria-label="Compteur">
     <div class="counter-inner">
       <div class="push-row">
-        <button class="push minus" id="minus" aria-label="Moins un"></button>
+        <button class="push minus" id="minus" data-label="minusOne" aria-label="Moins un"></button>
         <div class="count" id="count">
           <div class="drums" id="drums" role="status" aria-label="0"></div>
-          <button class="reset" id="reset"><span>Maintenir pour remettre à 0</span></button>
+          <button class="reset" id="reset">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5"/></svg>
+            <span data-text="holdReset">Maintenir pour remettre à 0</span>
+          </button>
         </div>
-        <button class="push plus" id="plus" aria-label="Plus un"></button>
+        <button class="push plus" id="plus" data-label="plusOne" aria-label="Plus un"></button>
       </div>
     </div>
   </section>
@@ -29,31 +41,29 @@
   <section class="timer" id="timer" data-phase="idle" aria-label="Timer">
     <div class="setup" id="setup">
       <div class="top">
-        <div class="modes" role="group" aria-label="Mode du timer">
-          <button data-mode="chrono">Chrono</button>
-          <button data-mode="minuteur">Minuteur</button>
-          <button data-mode="tabata">Tabata</button>
+        <div class="modes" role="group" data-label="modeGroup" aria-label="Mode du timer">
+          <button data-mode="chrono" data-text="chrono">Chrono</button>
+          <button data-mode="minuteur" data-text="minuteur">Minuteur</button>
+          <button data-mode="tabata" data-text="tabata">Tabata</button>
         </div>
-        <button class="mute" data-mute></button>
       </div>
       <div class="fields" id="fields"></div>
       <div class="prep" role="group" aria-labelledby="prep-name">
-        <span id="prep-name">Départ</span>
+        <span id="prep-name" data-text="delay">Départ</span>
         <div class="choices" id="prep">
-          <button data-prep="0">Direct</button>
+          <button data-prep="0" data-text="noDelay">Direct</button>
           <button data-prep="5">5 s</button>
           <button data-prep="10">10 s</button>
           <button data-prep="20">20 s</button>
-          <input type="text" inputmode="numeric" maxlength="2" autocomplete="off" id="prep-custom" placeholder="Autre" aria-label="Autre délai, en secondes">
+          <input type="text" inputmode="numeric" maxlength="2" autocomplete="off" id="prep-custom" placeholder="Autre" data-label="otherDelay" aria-label="Autre délai, en secondes">
         </div>
       </div>
-      <button class="main-btn" id="start">Démarrer</button>
+      <button class="main-btn" id="start" data-text="start">Démarrer</button>
     </div>
 
     <div class="running" id="running" hidden>
       <div class="top">
         <p class="phase" id="phase" role="status"></p>
-        <button class="mute" data-mute></button>
       </div>
       <div class="readout">
         <div class="time" id="time" role="timer"></div>
@@ -68,6 +78,19 @@
     </div>
   </section>
 </main>
+
+<dialog class="share" id="share-box" aria-labelledby="share-title">
+  <div class="share-inner">
+    <img src="partage/qr-code.svg" width="240" height="240" data-alt="qrAlt" alt="QR code qui ouvre l'appli">
+    <div class="share-text">
+      <h2 id="share-title" data-text="share">Partager l'appli</h2>
+      <p data-text="scan">Scanner ce code avec un téléphone</p>
+      <button class="main-btn" id="share-send" data-text="send" hidden>Envoyer le lien</button>
+      <button class="main-btn quiet" id="share-copy" data-text="copy" aria-live="polite">Copier le lien</button>
+      <button class="main-btn quiet" id="share-close" data-text="close">Fermer</button>
+    </div>
+  </div>
+</dialog>
 <script type="module" src="app.js"></script>
 </body>
 </html>
