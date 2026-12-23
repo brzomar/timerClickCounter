@@ -13,6 +13,7 @@ export const TEXTS = {
     mute: 'Couper le son', unmute: 'Activer le son', switchLang: 'Switch to English',
     share: 'Partager l\'appli', scan: 'Scanner ce code avec un téléphone', qrAlt: 'QR code qui ouvre l\'appli',
     send: 'Envoyer le lien', copy: 'Copier le lien', copied: 'Lien copié', close: 'Fermer',
+    stats: 'Statistiques de visite sans cookies',
   },
   en: {
     counter: 'Counter', minusOne: 'Minus one', plusOne: 'Plus one', holdReset: 'Hold to reset',
@@ -27,6 +28,7 @@ export const TEXTS = {
     mute: 'Mute', unmute: 'Unmute', switchLang: 'Passer en français',
     share: 'Share the app', scan: 'Scan this code with a phone', qrAlt: 'QR code that opens the app',
     send: 'Send the link', copy: 'Copy the link', copied: 'Link copied', close: 'Close',
+    stats: 'Visit statistics without cookies',
   },
 };
 

@@ -15,6 +15,8 @@ HTML, CSS et modules JS sans framework, dépendance ni build. Chemins relatifs u
 - `sw.js` : hors ligne. Répond depuis le cache puis rafraîchit : **une modification n'apparaît qu'au 2e chargement**, en local aussi. Ajouter tout nouveau fichier de l'appli à `FILES`.
 - `localStorage` est partagé avec les autres sites de `brzomar.github.io` : garder le préfixe `wod.`.
 
+- Visites : GoatCounter, compte `wodtimer` (https://wodtimer.goatcounter.com), script en fin de `index.html`. Pas de Google Analytics : il imposerait un bandeau de consentement.
+
 ## Choix de l'utilisateur, à conserver
 - En-tête : nom de l'appli, puis partage, drapeau et son (seul le son reste pendant le WOD). En paysage, dans la colonne du compteur.
 - En-tête et compteur sur 1/3 de l'écran, timer sur 2/3 (1/5 essayé, puis abandonné). Boutons − et + de même taille, de part et d'autre du compteur (en paysage : sous le compteur).

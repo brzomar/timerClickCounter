@@ -11,3 +11,5 @@ Scanner ce QR code avec le téléphone pour ouvrir l'appli.
 Sur le téléphone, menu du navigateur puis « Ajouter à l'écran d'accueil ». Elle fonctionne ensuite hors ligne.
 
 Aucun build : les fichiers sont servis tels quels. Tests : `node --test`.
+
+Le nombre de visites est mesuré avec [GoatCounter](https://www.goatcounter.com), sans cookies.

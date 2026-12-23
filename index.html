@@ -88,9 +88,12 @@
       <button class="main-btn" id="share-send" data-text="send" hidden>Envoyer le lien</button>
       <button class="main-btn quiet" id="share-copy" data-text="copy" aria-live="polite">Copier le lien</button>
       <button class="main-btn quiet" id="share-close" data-text="close">Fermer</button>
+      <small data-text="stats">Statistiques de visite sans cookies</small>
     </div>
   </div>
 </dialog>
 <script type="module" src="app.js"></script>
+<!-- Nombre de visites, sans cookies. Ne compte pas localhost ; sans réseau, l'appli marche sans. -->
+<script data-goatcounter="https://wodtimer.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
