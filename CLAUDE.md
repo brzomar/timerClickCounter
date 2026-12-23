@@ -17,7 +17,7 @@ HTML, CSS et modules JS sans framework, dépendance ni build. Chemins relatifs u
 ## Choix de l'utilisateur, à conserver
 - Compteur sur 1/5 de l'écran, timer sur 4/5. Boutons − et + de même taille, de part et d'autre du compteur (en paysage : sous le compteur).
 - Modes Chrono, Minuteur, Tabata. Pas d'EMOM pour l'instant.
-- Option « Démarre dans … s » (10 s par défaut, modifiable de 1 à 99), non comptée dans le temps du WOD.
+- Délai de départ en barre de choix (Direct, 5, 10, 20 s, Autre de 1 à 99 ; 10 s par défaut), pas d'interrupteur ; non compté dans le temps du WOD.
 - Splits en Chrono : temps du split et temps cumulé, conservés après Stop avec le dernier temps.
 - Saisie directe du temps en Chrono (time cap) et Minuteur.
 - Remise à zéro du compteur par appui maintenu sur les chiffres ou sur le texte dessous (un simple label, pas un bouton visible).

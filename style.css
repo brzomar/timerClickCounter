@@ -155,26 +155,20 @@ main {
 .step svg { width: 22px; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; }
 .step:active { background: #ffffff55; }
 
-.prep { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 17px; }
-.prep .switch { flex: 1; display: flex; align-items: center; justify-content: space-between; min-height: 44px; cursor: pointer; }
-#prep-seconds {
-  width: 60px; height: 44px; padding: 0; border: 0; border-radius: 10px;
-  background: var(--well); color: inherit; text-align: center;
-  font: 700 26px/1 var(--digits); font-variant-numeric: tabular-nums;
-  -webkit-user-select: text; user-select: text;
+.prep { display: flex; align-items: center; gap: 12px; font-size: 16px; }
+.choices { flex: 1; min-width: 0; display: flex; background: #0004; border-radius: 12px; padding: 3px; }
+.choices > * {
+  flex: 1 1 0; min-width: 0; height: 44px; padding: 0; border: 0; border-radius: 9px;
+  background: none; color: inherit; font-family: inherit; font-size: min(15px, 4.2cqw); font-weight: 600; text-align: center;
 }
-#prep-seconds:focus { outline: 2px solid #fff; outline-offset: -2px; box-shadow: none; }
-.prep:has(#prep:not(:checked)) #prep-seconds { color: #a9adb0; }
-#prep {
-  appearance: none; -webkit-appearance: none; width: 54px; height: 32px; border-radius: 16px;
-  background: var(--well); position: relative; cursor: pointer; transition: background .15s;
-}
-#prep::before {
-  content: ""; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px;
-  border-radius: 50%; background: #fff; transition: transform .15s;
-}
-#prep:checked { background: var(--prep); }
-#prep:checked::before { transform: translateX(22px); }
+.choices button[aria-pressed=true] { background: #fff; color: #111; }
+/* Même orange que l'écran du décompte. */
+.choices button[aria-pressed=true]:not([data-prep="0"]), .choices input.on { background: var(--prep); color: #000; }
+.choices input { cursor: pointer; -webkit-user-select: text; user-select: text; }
+.choices input::placeholder { color: inherit; opacity: 1; }
+.choices input:focus { outline: 2px solid #fff; outline-offset: -2px; box-shadow: none; cursor: text; }
+.choices input:focus::placeholder { color: transparent; }
+.choices input.on::selection { background: #0003; color: #000; }
 
 .main-btn {
   flex: none; min-height: 58px; border-radius: 12px; font-size: 19px; font-weight: 700;
@@ -215,7 +209,7 @@ main {
   .main-btn { min-height: 68px; font-size: 21px; }
 }
 @media (hover: hover) {
-  .step:hover, .mute:hover, .modes button:not([aria-pressed=true]):hover, .main-btn.quiet:hover { background: #ffffff38; }
+  .step:hover, .mute:hover, .modes button:not([aria-pressed=true]):hover, .choices button:not([aria-pressed=true]):hover, .main-btn.quiet:hover { background: #ffffff38; }
   .reset:not(:disabled):hover { color: #fff; }
   .main-btn:not(.quiet):hover, .push:not(:disabled):hover { filter: brightness(1.08); }
 }
@@ -231,6 +225,7 @@ main {
   .timer { border-radius: 18px 0 0 18px; }
   .setup, .running { gap: 5px; padding-top: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
   .main-btn { min-height: 50px; }
+  .choices > * { height: 40px; }
   .readout .splits { height: 58px; margin-top: 0; font-size: 20px; }
   .hint { flex-direction: row; justify-content: center; gap: 16px; font-size: 14px; line-height: 1.3; }
   .hint .splits { flex: 1; max-width: 200px; margin: 0; max-height: 2.6em; font-size: 14px; line-height: 1.3; }

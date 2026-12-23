@@ -241,23 +241,38 @@ document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('clic
   renderSetup();
 }));
 
-const prepSeconds = $('prep-seconds');
+// Délai de départ : un choix rapide, ou une valeur libre dans la dernière case.
+const prepCustom = $('prep-custom');
+const prepButtons = [...document.querySelectorAll('[data-prep]')];
 function renderPrep() {
-  $('prep').checked = settings.prep;
-  prepSeconds.value = settings.prepSeconds;
+  const value = settings.prep ? settings.prepSeconds : 0;
+  let known = false;
+  for (const b of prepButtons) {
+    const on = Number(b.dataset.prep) === value;
+    b.setAttribute('aria-pressed', on);
+    known ||= on;
+  }
+  prepCustom.classList.toggle('on', !known);
+  if (document.activeElement !== prepCustom) prepCustom.value = known ? '' : `${value} s`;
 }
-$('prep').addEventListener('change', (e) => { settings.prep = e.target.checked; saveSettings(); });
-prepSeconds.addEventListener('focus', () => prepSeconds.select());
-prepSeconds.addEventListener('input', () => {
-  prepSeconds.value = prepSeconds.value.replace(/\D/g, '');
-  const value = Number(prepSeconds.value);
-  if (!value) return; // vide ou 0 : l'ancienne valeur revient en quittant le champ
-  settings.prepSeconds = value;
-  settings.prep = $('prep').checked = true;
+function setPrep(value) {
+  settings.prep = value > 0;
+  if (value) settings.prepSeconds = value;
   saveSettings();
+  renderPrep();
+}
+prepButtons.forEach((b) => b.addEventListener('click', () => setPrep(Number(b.dataset.prep))));
+prepCustom.addEventListener('focus', () => {
+  prepCustom.value = prepCustom.value.replace(/\D/g, '');
+  prepCustom.select();
 });
-prepSeconds.addEventListener('blur', renderPrep);
-prepSeconds.addEventListener('keydown', (e) => { if (e.key === 'Enter') prepSeconds.blur(); });
+prepCustom.addEventListener('input', () => {
+  prepCustom.value = prepCustom.value.replace(/\D/g, '');
+  const value = Number(prepCustom.value);
+  if (value) setPrep(value); // vide ou 0 : on garde le choix précédent
+});
+prepCustom.addEventListener('blur', renderPrep);
+prepCustom.addEventListener('keydown', (e) => { if (e.key === 'Enter') prepCustom.blur(); });
 
 /* ---------- Son ---------- */
 let audio = null;
